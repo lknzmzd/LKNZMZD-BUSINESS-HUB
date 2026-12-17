@@ -67,7 +67,13 @@ def create_app(db_path: str | Path | None = None, password: str | None = None) -
 
     @app.middleware("http")
     async def headers(request: Request, call_next):
-        response = await call_next(request)
+        is_product_write = (request.method == "POST" and request.url.path == "/api/products") or (
+            request.method == "PUT" and request.url.path.startswith("/api/products/")
+        )
+        if is_product_write and request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+            response = JSONResponse({"detail": "JSON required"}, status_code=415)
+        else:
+            response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"

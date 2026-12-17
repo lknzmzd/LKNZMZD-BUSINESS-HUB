@@ -65,7 +65,9 @@ def test_write_guards(client):
     assert client.post("/api/products", auth=AUTH, json={"name": "x"}).status_code == 403
     assert client.post("/api/products", auth=AUTH, headers={**GUARD, "Sec-Fetch-Site": "cross-site"},
                        json={"name": "x"}).status_code == 403
-    assert client.post("/api/products", auth=AUTH, headers=GUARD, data="name=x").status_code == 415
+    assert client.post("/api/products", auth=AUTH, headers=GUARD, content="name=x").status_code == 415
+    assert client.post("/api/products", auth=AUTH, headers={**GUARD, "Content-Type": "text/plain"},
+                       content='{"name":"x"}').status_code == 415
     assert client.get("/api/products", auth=AUTH).json() == []
 
 
