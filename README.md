@@ -1,9 +1,12 @@
 # LKNZMZD Business Hub
 
-Version 0.1.0 — single-operator development foundation for commercial product management.
+Version 0.2.0 — single-operator product and executive intelligence workspace.
 
 ## Features
-- Authenticated product register and executive overview.
+- Authenticated product register and executive intelligence dashboard.
+- Measurable time-bounded objectives with recorded values, dates and sources.
+- Product-linked opportunities with reported evidence and next actions.
+- Deterministic action queue: expired objectives, retired-product reviews, missing observations, then open opportunities ordered by reported evidence.
 - Persistent SQLite storage, validated product records, lifecycle states and unique names.
 - Local HTTP Basic authentication using a randomly generated operator secret.
 - Same-origin JSON mutation guard, parameterized SQL, escaped HTML and security headers.
@@ -30,12 +33,21 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
+## Executive intelligence
+
+Open /intelligence after registering your products. Add objectives (positive integer targets, dates, units) and record actual observations with a source. Missing values are distinct from zero. Add opportunities with evidence level, date, notes and next action. Park or close opportunities that do not merit further work.
+
+The v0.2 schema is additive and preserves existing products; back up the runtime database before upgrading. All dates in the intelligence module use UTC. See [the dashboard guide](docs/INTELLIGENCE.md).
+
 ## API
 - GET /healthz: minimal process/database readiness, no business data.
 - GET /api/products: product register.
 - POST /api/products: create product, JSON body with name, stage and optional notes.
 - PUT /api/products/{id}: replace product fields.
-- GET /api/summary: actual registered product counts.
+- GET /api/summary: actual registered product counts (unchanged).
+- GET /api/intelligence: one snapshot of products, objectives, opportunities, counts and prioritized actions.
+- POST /api/objectives and PUT /api/objectives/{id}: create/replace a measurable objective.
+- POST /api/opportunities and PUT /api/opportunities/{id}: create/replace a product-linked opportunity.
 
 All business routes require Basic authentication; mutations also require X-Business-Hub-Request: 1. Example stages: idea, validation, pilot, live, retired.
 

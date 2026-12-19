@@ -12,6 +12,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from . import __version__
+from .intelligence import init_schema, register_intelligence
 
 Stage = Literal["idea", "validation", "pilot", "live", "retired"]
 STAGES = ("idea", "validation", "pilot", "live", "retired")
@@ -38,6 +39,7 @@ def create_app(db_path: str | Path | None = None, password: str | None = None) -
     def connection():
         db = sqlite3.connect(path, timeout=5)
         db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys = ON")
         try:
             with db:
                 yield db
@@ -60,6 +62,7 @@ def create_app(db_path: str | Path | None = None, password: str | None = None) -
                     notes TEXT NOT NULL DEFAULT ''
                 )
             """)
+            init_schema(db)
         yield
 
     app = FastAPI(title="Business Hub", version=__version__, lifespan=lifespan,
@@ -67,10 +70,8 @@ def create_app(db_path: str | Path | None = None, password: str | None = None) -
 
     @app.middleware("http")
     async def headers(request: Request, call_next):
-        is_product_write = (request.method == "POST" and request.url.path == "/api/products") or (
-            request.method == "PUT" and request.url.path.startswith("/api/products/")
-        )
-        if is_product_write and request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+        is_api_write = request.method in ("POST", "PUT") and request.url.path.startswith("/api/")
+        if is_api_write and request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
             response = JSONResponse({"detail": "JSON required"}, status_code=415)
         else:
             response = await call_next(request)
@@ -119,7 +120,8 @@ def create_app(db_path: str | Path | None = None, password: str | None = None) -
     def health():
         try:
             with connection() as db:
-                db.execute("SELECT 1 FROM products LIMIT 1").fetchone()
+                for table_name in ("products", "objectives", "opportunities"):
+                    db.execute(f"SELECT 1 FROM {table_name} LIMIT 1").fetchone()
         except sqlite3.Error:
             return JSONResponse({"status": "unavailable"}, status_code=503)
         return {"status": "ok", "version": __version__}
@@ -164,6 +166,13 @@ def create_app(db_path: str | Path | None = None, password: str | None = None) -
         from fastapi.responses import Response
         return Response(Path(__file__).with_name("app.js").read_text(encoding="utf-8"), media_type="application/javascript")
 
+    @app.get("/assets/intelligence.js", dependencies=auth)
+    def intelligence_js():
+        from fastapi.responses import Response
+        return Response(Path(__file__).with_name("intelligence.js").read_text(encoding="utf-8"), media_type="application/javascript")
+
+    register_intelligence(app, connection, auth, write)
+
     @app.get("/", response_class=HTMLResponse, dependencies=auth)
     def dashboard():
         products = rows()
@@ -178,9 +187,9 @@ def create_app(db_path: str | Path | None = None, password: str | None = None) -
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>LKNZMZD Business Hub</title><link rel="stylesheet" href="/assets/app.css">
         <script src="/assets/app.js" defer></script></head><body>
-        <header><span>LKNZMZD / BUSINESS HUB</span><small>v{__version__} · Local operator</small></header>
-        <main><p class="eyebrow">COMMERCIAL OPERATIONS</p><h1>Executive overview</h1>
-        <p>Product portfolio · {len(products)} registered products</p><div class="metrics">{cards}</div>
+        <header><span>LKNZMZD / BUSINESS HUB</span><nav><a href="/" aria-current="page">Products</a><a href="/intelligence">Intelligence</a></nav></header>
+        <main><h1>Product portfolio</h1>
+        <p>{len(products)} registered products · v{__version__}</p><div class="metrics">{cards}</div>
         <section class="panel"><h2>Product register</h2><div class="table-wrap">
         <table><thead><tr><th>Product</th><th>Stage</th><th>Notes</th><th>Action</th></tr></thead><tbody>{table}</tbody></table>
         </div></section><section class="panel"><h2 id="form-title">Add product</h2>

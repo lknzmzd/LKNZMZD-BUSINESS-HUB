@@ -1,8 +1,8 @@
 # Roadmap
 
-- 0.1: Local authenticated product register and health check; test core behavior.
-- 0.2: Executive dashboard, evidence-backed KPIs, reporting periods and empty-state semantics.
-- 0.3: Portfolio decisions, validation experiments, evidence and ownership/IP clearance.
+- 0.1 (implemented): Local authenticated product register and health check; test core behavior.
+- 0.2 (implemented): Executive dashboard, operator-reported objectives, evidence-linked opportunities, reporting periods and action queue.
+- 0.3: Portfolio decisions, validation experiments, separate evidence history, export and ownership/IP clearance.
 - 0.4: Revenue and expense register with integer minor units, currency and reconciliation.
 - 0.5: Market intelligence with dated citations and confidence.
 - 0.6: CRM with privacy, retention and export.

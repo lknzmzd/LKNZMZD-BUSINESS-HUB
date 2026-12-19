@@ -10,3 +10,5 @@ This is a local single-user development foundation, not a production authenticat
 - Restrict OS permissions on the data directory and backups; application does not encrypt data at rest.
 - Before network deployment: TLS, request throttling, host validation, session/logout design, OS permissions, dependency review, backup/restore test, audit log and access review.
 - Do not commit workplace records, customer data, actual revenues or secrets.
+
+The intelligence module stores operator-provided evidence descriptions and observation sources as plain text in the local database. Use references rather than copying sensitive records. No external documents are fetched or validated, and no outbound actions are performed. The API requires authentication for all intelligence records.
