@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+- Added product portfolio review, ownership assessments, decisions, evidence journal and development effort logging.
+- Added immutable experiment thresholds and one result per plan; distinguish pass, fail, late, retrospective and inconclusive outcomes.
+- Integrated held-product decisions into the executive opportunity queue.
+- Added additive baseline and edit history, authenticated JSON export and browser smoke workflow.
+
 ## 0.2.0
 - Added executive intelligence dashboard, actionable queue and period-based objectives.
 - Added product-linked opportunity register and explicit evidence levels.

@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from . import __version__
 from .intelligence import init_schema, register_intelligence
+from .portfolio import init_portfolio, register_portfolio, PORTFOLIO_TABLES, Id
 
 Stage = Literal["idea", "validation", "pilot", "live", "retired"]
 STAGES = ("idea", "validation", "pilot", "live", "retired")
@@ -54,6 +55,7 @@ def create_app(db_path: str | Path | None = None, password: str | None = None) -
         app.state.secret = secret.encode()
         path.parent.mkdir(parents=True, exist_ok=True)
         with connection() as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""
                 CREATE TABLE IF NOT EXISTS products (
                     id INTEGER PRIMARY KEY,
@@ -63,6 +65,7 @@ def create_app(db_path: str | Path | None = None, password: str | None = None) -
                 )
             """)
             init_schema(db)
+            init_portfolio(db)
         yield
 
     app = FastAPI(title="Business Hub", version=__version__, lifespan=lifespan,
@@ -120,7 +123,7 @@ def create_app(db_path: str | Path | None = None, password: str | None = None) -
     def health():
         try:
             with connection() as db:
-                for table_name in ("products", "objectives", "opportunities"):
+                for table_name in ("products", "objectives", "opportunities", *PORTFOLIO_TABLES):
                     db.execute(f"SELECT 1 FROM {table_name} LIMIT 1").fetchone()
         except sqlite3.Error:
             return JSONResponse({"status": "unavailable"}, status_code=503)
@@ -145,7 +148,7 @@ def create_app(db_path: str | Path | None = None, password: str | None = None) -
             raise HTTPException(409, "Product name already exists") from None
 
     @app.put("/api/products/{product_id}", response_model=Product, dependencies=write)
-    def update_product(product_id: int, product: ProductInput):
+    def update_product(product_id: Id, product: ProductInput):
         try:
             with connection() as db:
                 cursor = db.execute("UPDATE products SET name=?,stage=?,notes=? WHERE id=?",
@@ -171,7 +174,13 @@ def create_app(db_path: str | Path | None = None, password: str | None = None) -
         from fastapi.responses import Response
         return Response(Path(__file__).with_name("intelligence.js").read_text(encoding="utf-8"), media_type="application/javascript")
 
+    @app.get("/assets/portfolio.js", dependencies=auth)
+    def portfolio_js():
+        from fastapi.responses import Response
+        return Response(Path(__file__).with_name("portfolio.js").read_text(encoding="utf-8"), media_type="application/javascript")
+
     register_intelligence(app, connection, auth, write)
+    register_portfolio(app, connection, auth, write)
 
     @app.get("/", response_class=HTMLResponse, dependencies=auth)
     def dashboard():
@@ -187,7 +196,7 @@ def create_app(db_path: str | Path | None = None, password: str | None = None) -
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>LKNZMZD Business Hub</title><link rel="stylesheet" href="/assets/app.css">
         <script src="/assets/app.js" defer></script></head><body>
-        <header><span>LKNZMZD / BUSINESS HUB</span><nav><a href="/" aria-current="page">Products</a><a href="/intelligence">Intelligence</a></nav></header>
+        <header><span>LKNZMZD / BUSINESS HUB</span><nav><a href="/" aria-current="page">Products</a><a href="/intelligence">Intelligence</a><a href="/portfolio">Portfolio</a><a href="/audit">History</a></nav></header>
         <main><h1>Product portfolio</h1>
         <p>{len(products)} registered products · v{__version__}</p><div class="metrics">{cards}</div>
         <section class="panel"><h2>Product register</h2><div class="table-wrap">

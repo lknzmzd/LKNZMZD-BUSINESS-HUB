@@ -121,8 +121,22 @@ def snapshot(db, now=None):
         SELECT o.*, p.name AS product_name, p.stage AS product_stage
         FROM opportunities o JOIN products p ON p.id=o.product_id ORDER BY o.id
     """)]
+    # Latest recorded portfolio decisions and explicit ownership blocks override normal opportunity execution.
+    states = {(r["product_id"], r["kind"]): r["value"] for r in db.execute("""
+        SELECT product_id,kind,CASE kind WHEN 'decision' THEN json_extract(payload,'$.disposition')
+               ELSE json_extract(payload,'$.status') END AS value
+        FROM portfolio_events WHERE kind IN ('decision','clearance') ORDER BY id
+    """)}
+    def hold_reason(o):
+        if o["product_stage"] == "retired":
+            return "Its linked product is retired."
+        if states.get((o["product_id"], "decision")) in ("pause", "discontinue"):
+            return "Its latest portfolio decision pauses or discontinues work."
+        if states.get((o["product_id"], "clearance")) == "blocked":
+            return "Its latest reported ownership assessment is blocked."
+        return None
     active = sorted(
-        (o for o in opportunities if o["disposition"] == "open" and o["product_stage"] != "retired"),
+        (o for o in opportunities if o["disposition"] == "open" and not hold_reason(o)),
         key=lambda o: (-LEVELS[o["evidence_level"]], o["id"])
     )
     actions = []
@@ -132,10 +146,10 @@ def snapshot(db, now=None):
                             "action": "Review expired objective and record the result or revise the next period.",
                             "reason": "Reporting period ended without a recorded target achievement."})
     for o in opportunities:
-        if o["disposition"] == "open" and o["product_stage"] == "retired":
+        if o["disposition"] == "open" and hold_reason(o):
             actions.append({"kind": "opportunity", "id": o["id"], "title": o["title"],
                             "action": "Review or park the opportunity before further work.",
-                            "reason": "Its linked product is retired."})
+                            "reason": hold_reason(o)})
     for o in objectives:
         if o["status"] == "unmeasured":
             actions.append({"kind": "objective", "id": o["id"], "title": o["title"],
@@ -160,7 +174,7 @@ def snapshot(db, now=None):
         "products": products, "objectives": objectives, "opportunities": opportunities,
         "priority_queue": actions,
         "financial_metrics": None,
-        "method": "Deadline review, retired-product review, missing observations, then open opportunities ordered by reported evidence level (paid, pilot, interview, untested). Ties use registration order. Not a profitability forecast."
+        "method": "Deadline review, held-product review, missing observations, then open opportunities ordered by reported evidence level (paid, pilot, interview, untested). Ties use registration order. Not a profitability forecast."
     }
 
 
@@ -269,7 +283,7 @@ def render_dashboard(data):
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Executive Intelligence · LKNZMZD</title><link rel="stylesheet" href="/assets/app.css">
     <script src="/assets/intelligence.js" defer></script></head><body>
-    <header><span>LKNZMZD / BUSINESS HUB</span><nav><a href="/">Products</a><a href="/intelligence" aria-current="page">Intelligence</a></nav></header>
+    <header><span>LKNZMZD / BUSINESS HUB</span><nav><a href="/">Products</a><a href="/intelligence" aria-current="page">Intelligence</a><a href="/portfolio">Portfolio</a><a href="/audit">History</a></nav></header>
     <main class="intel"><div class="heading"><div><h1>Executive intelligence</h1>
     <p>As of {e(data["as_of"])} UTC · manually recorded data</p></div><a class="link-button" href="#objective-form">Add objective</a></div>
     <div class="metrics">{cards}</div>

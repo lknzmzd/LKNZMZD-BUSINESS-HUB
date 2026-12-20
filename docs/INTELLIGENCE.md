@@ -11,7 +11,7 @@
    - **Pilot:** trial/use reported.
    - **Paid:** payment evidence reported.
    Reported evidence requires an actual date and description. Never enter private credentials or confidential employer/customer details.
-5. Give every open opportunity a concrete next action. Park or close inactive opportunities. Open opportunities linked to retired products are surfaced for review, not recommended for execution.
+5. Give every open opportunity a concrete next action. Park or close inactive opportunities. Open opportunities linked to retired products, paused/discontinued products or explicitly blocked ownership assessments are surfaced for review, not recommended for execution.
 
 ## What the numbers mean
 
@@ -21,7 +21,7 @@ The action queue is deliberately transparent: expired objectives first, then ope
 
 ## Data boundary
 
-Local single-operator development only. No account data, automatic external research, actual revenue/profit calculation, payment processing, or AI recommendations. Evidence is entered by the operator and not independently verified. An objective currently retains one latest observation; replacing it overwrites the previous value. Opportunity edits likewise replace current fields. Historical evidence, audit history and validation experiments are planned for 0.3.
+Local single-operator development only. No account data, automatic external research, actual revenue/profit calculation, payment processing, or AI recommendations. Evidence is entered by the operator and not independently verified. An objective currently retains one latest observation; replacing it overwrites the previous value. Opportunity edits likewise replace current fields. From v0.3, the authenticated History page captures before/after revisions of objectives and opportunities. Direct portfolio evidence and validation experiments are append-only.
 
 ## Upgrade
 
